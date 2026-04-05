@@ -201,4 +201,71 @@ test.describe('Accessibility Tests', () => {
       await expect(gameCardSvgs.nth(i)).toHaveAttribute('aria-hidden', 'true');
     }
   });
+
+  test.describe('Heading hierarchy', () => {
+    test('home page - should have a single h1 followed by h2 section heading', async ({ page }) => {
+      await page.goto('/');
+      await page.waitForSelector('[data-testid="games-grid"]', { timeout: 10000 });
+
+      // Exactly one h1 on the page
+      const h1s = page.getByRole('heading', { level: 1 });
+      await expect(h1s).toHaveCount(1);
+      await expect(h1s).toHaveText('Welcome to Tailspin Toys');
+
+      // h2 "Featured Games" follows the h1
+      await expect(page.getByRole('heading', { level: 2, name: 'Featured Games' })).toBeVisible();
+
+      // Game card titles are rendered as h3 elements
+      const firstCard = page.getByTestId('game-card').first();
+      const cardHeading = firstCard.getByRole('heading', { level: 3 });
+      await expect(cardHeading).toBeVisible();
+    });
+
+    test('about page - should have an h1 as the primary heading', async ({ page }) => {
+      await page.goto('/about');
+      await page.waitForSelector('[data-testid="about-section"]', { timeout: 10000 });
+
+      // Exactly one h1 on the page
+      const h1s = page.getByRole('heading', { level: 1 });
+      await expect(h1s).toHaveCount(1);
+      await expect(h1s).toHaveText('About Tailspin Toys');
+    });
+
+    test('game details page - should have an h1 for the game title and h2 for the section', async ({ page }) => {
+      await page.goto('/game/1');
+      await page.waitForSelector('[data-testid="game-details"]', { timeout: 10000 });
+
+      // Exactly one h1: the game title
+      const h1s = page.getByRole('heading', { level: 1 });
+      await expect(h1s).toHaveCount(1);
+      await expect(h1s).not.toBeEmpty();
+
+      // h2 section heading follows
+      await expect(page.getByRole('heading', { level: 2, name: 'About this game' })).toBeVisible();
+    });
+
+    test('home page - heading order should have no violations', async ({ page }) => {
+      await page.goto('/');
+      await page.waitForSelector('[data-testid="games-grid"]', { timeout: 10000 });
+
+      const result = await new AxeBuilder({ page }).withRules(['heading-order']).analyze();
+      expect(result.violations).toHaveLength(0);
+    });
+
+    test('about page - heading order should have no violations', async ({ page }) => {
+      await page.goto('/about');
+      await page.waitForSelector('[data-testid="about-section"]', { timeout: 10000 });
+
+      const result = await new AxeBuilder({ page }).withRules(['heading-order']).analyze();
+      expect(result.violations).toHaveLength(0);
+    });
+
+    test('game details page - heading order should have no violations', async ({ page }) => {
+      await page.goto('/game/1');
+      await page.waitForSelector('[data-testid="game-details"]', { timeout: 10000 });
+
+      const result = await new AxeBuilder({ page }).withRules(['heading-order']).analyze();
+      expect(result.violations).toHaveLength(0);
+    });
+  });
 });
