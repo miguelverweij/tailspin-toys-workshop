@@ -124,6 +124,56 @@ class TestGamesRoutes(unittest.TestCase):
             self.assertEqual(game_data['category']['name'], test_category["name"])
             self.assertEqual(game_data['starRating'], test_game["star_rating"])
 
+    def test_get_games_filter_by_category(self) -> None:
+        """Test filtering games by category_id returns only matching games"""
+        # Get category ID for "Strategy" (index 0)
+        all_games = self._get_response_data(self.client.get(self.GAMES_API_PATH))
+        category_id = all_games[0]['category']['id']
+
+        response = self.client.get(f'{self.GAMES_API_PATH}?category_id={category_id}')
+        data = self._get_response_data(response)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(data), 1)
+        self.assertEqual(data[0]['category']['id'], category_id)
+
+    def test_get_games_filter_by_publisher(self) -> None:
+        """Test filtering games by publisher_id returns only matching games"""
+        all_games = self._get_response_data(self.client.get(self.GAMES_API_PATH))
+        publisher_id = all_games[0]['publisher']['id']
+
+        response = self.client.get(f'{self.GAMES_API_PATH}?publisher_id={publisher_id}')
+        data = self._get_response_data(response)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(data), 1)
+        self.assertEqual(data[0]['publisher']['id'], publisher_id)
+
+    def test_get_games_filter_by_category_and_publisher(self) -> None:
+        """Test filtering games by both category_id and publisher_id"""
+        all_games = self._get_response_data(self.client.get(self.GAMES_API_PATH))
+        category_id = all_games[0]['category']['id']
+        publisher_id = all_games[0]['publisher']['id']
+
+        response = self.client.get(
+            f'{self.GAMES_API_PATH}?category_id={category_id}&publisher_id={publisher_id}'
+        )
+        data = self._get_response_data(response)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(data), 1)
+        self.assertEqual(data[0]['category']['id'], category_id)
+        self.assertEqual(data[0]['publisher']['id'], publisher_id)
+
+    def test_get_games_filter_no_results(self) -> None:
+        """Test filtering games with non-matching IDs returns empty list"""
+        response = self.client.get(f'{self.GAMES_API_PATH}?category_id=9999')
+        data = self._get_response_data(response)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIsInstance(data, list)
+        self.assertEqual(len(data), 0)
+
     def test_get_games_structure(self) -> None:
         """Test the response structure for games"""
         # Act
